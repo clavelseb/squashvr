@@ -4433,6 +4433,44 @@ for (const k of COACH_FEEDS) {
   }
   for (let t = 0; t <= c.dur; t += 0.1) { const s = strikeAt(k, t); COACH_TRACK[k].push([s.hips[0], s.hips[2], s.p[0], s.p[2]]); }
 }
+// (v1.44) a swing's clock from the ball leaving her left hand (rel) to just after the hit: the clip played at a rate
+// that rises smoothly to k at the hit (from WHIP_IN s before it) and eases back to 1 over WHIP_OUT s after it; before
+// that ramp, at the rate r that makes the throw take T s of game time. -> { T, at(tau): the clip's time tau s after rel }
+const COACH_WHIP = 1.4, COACH_WHIP_MAX = 3;
+const WHIP_IN = 0.18, WHIP_OUT = 0.30, WHIP_H = 1 / 600;
+function whipMap(hitT, rel, k, T) {
+  const ramp = Math.min(WHIP_IN, hitT - rel);
+  const rho = (c, r) => c < hitT - ramp ? r : c <= hitT ? r + (k - r) * smooth01((c - (hitT - ramp)) / Math.max(1e-6, ramp)) : k + (1 - k) * smooth01((c - hitT) / WHIP_OUT);
+  const timeTo = (r) => { let t = 0; for (let c = rel; c < hitT - 1e-9; c += WHIP_H) t += Math.min(WHIP_H, hitT - c) / rho(c + WHIP_H / 2, r); return t; };
+  let r = 1;
+  if (k > 1 + 1e-3 && hitT - rel > 1e-3) { let lo = 0.2, hi = 6; for (let i = 0; i < 40; i++) { r = (lo + hi) / 2; if (timeTo(r) > T) lo = r; else hi = r; } }
+  else r = (hitT - rel) / Math.max(1e-3, T);
+  // the table: clip time against game time from rel, every WHIP_H of clip time, on past the ramp out
+  const C = [rel], G = [0];
+  for (let c = rel; c < hitT + WHIP_OUT; ) { const h = Math.min(WHIP_H, c < hitT ? hitT - c : WHIP_H) || WHIP_H; G.push(G[G.length - 1] + h / rho(c + h / 2, r)); c += h; C.push(c); }
+  // (the hit at exactly T: what the steps' rounding leaves is shared out over the throw)
+  let ih = 0; while (ih < C.length - 1 && C[ih] < hitT - 1e-9) ih++;
+  const f = G[ih] > 0 ? T / G[ih] : 1, gh = G[ih]; for (let i = 0; i < G.length; i++) G[i] = i <= ih ? G[i] * f : T + (G[i] - gh);
+  const Th = T, n = C.length;
+  return { T: Th, r, k, at(tau) {
+    if (tau <= 0) return rel + tau * r;
+    if (tau >= G[n - 1]) return C[n - 1] + (tau - G[n - 1]);
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (G[mid] <= tau) lo = mid; else hi = mid; }
+    return C[lo] + (C[hi] - C[lo]) * (tau - G[lo]) / Math.max(1e-9, G[hi] - G[lo]);
+  } };
+}
+// (v1.43) the swings with a step just before the hit (the backhands cross over, as does the low forehand): played the
+// way they were recorded, facing the front wall, so that the step goes along it. Turned to the ball's way, the step went
+// across the court at an angle and she seemed to turn as she took it
+const COACH_STEPPED = new Set(COACH_FEEDS.filter((k) => { const c = COACH_CLIPS[k];
+  return c.runs.some((R) => R.some((r, i) => i > 0 && r[0] > c.hit - 1.0 && r[0] <= c.hit + 0.05 && Math.hypot(r.rest[0] - R[i - 1].rest[0], r.rest[1] - R[i - 1].rest[1]) > 0.25)); }));
+const STEPPED_TURN = 8 * Math.PI / 180;
+// (v1.44) a forehand is the easier feed, and the usual one: a backhand only where a forehand will not do (the ball
+// too near a wall for her to stand beside it, a boast into the near wall), or to get out of your way quickly (the
+// swing that ends with steps to the T). A forehand from the left of the court may have her between the ball and the
+// wall (OUT_COST: v1.40 to v1.43 weighed that as heavily as a backhand), turned towards the court's middle; turned
+// more than 43 degrees from the ball's way costs more (TURN_COST a radian)
+const BH_COST = { bh_feed_soft: 1.5, bh_feed_drive: 1.5, bh_feed_hard: 1.5, bh_feed_low: 1.5 }, OUT_COST = 0.4, TURN_COST = 4;          // up to this much off facing the front wall (in 4 degree steps), to stay clear of a wall or of you
 // The knee's hinge in the thigh's own frame, for each leg (0 left, 1 right): the way a recorded deep knee-bend turns
 // (the low forehand feed at its hit), to the nearest axis
 const KNEE = LEGS.map((L) => {
@@ -4497,9 +4535,12 @@ function coachPlan(sol, kind, avoid = [], prefer = null, stay = null) {
       const rho2 = Math.sqrt(Math.max(0, R * R - (from[1] - st.sh[1]) ** 2)), hx = r[0] / rho, hz = r[2] / rho;
       const px = st.sh[0] + hx * rho2, pz = st.sh[2] + hz * rho2;          // the sweet spot with the arm so
       const ax = [-hz, 0, hx];                                             // the axis that lifts it: across the arm, level
-      // turned away from the ball's way by up to 60 degrees where that keeps her clear (by a wall, in a corner)
-      for (let k = -6; k <= 6; k++) {
-        const turn = k * Math.PI / 18, yaw = beta - Math.atan2(st.d[0], st.d[1]) + turn;
+      // turned away from the ball's way by up to 60 degrees where that keeps her clear (by a wall, in a corner); a swing
+      // with a step in it faces the front wall (her racquet's way then up to 60 degrees off the ball's)
+      const yaw0 = beta - Math.atan2(st.d[0], st.d[1]), stepped = COACH_STEPPED.has(key);
+      for (let k = stepped ? -2 : -6; k <= (stepped ? 2 : 6); k++) {
+        const yaw = stepped ? Math.PI + k * STEPPED_TURN / 2 : yaw0 + k * Math.PI / 18, turn = wrapPi(yaw - yaw0);
+        if (stepped && Math.abs(turn) > Math.PI / 3 + 1e-6) continue;
         const x = from[0] - rx(px, pz, yaw), z = from[2] - rz(px, pz, yaw);
         let wall = Infinity, near = Infinity, rq = Infinity;
         for (const h of track) { const wx = x + rx(h[0], h[1], yaw), wz = z + rz(h[0], h[1], yaw); wall = Math.min(wall, wallGap(wx, wz));
@@ -4507,10 +4548,10 @@ function coachPlan(sol, kind, avoid = [], prefer = null, stay = null) {
           for (const a of avoid) near = Math.min(near, Math.hypot(wx - a[0], wz - a[1])); }
         // her side of the ball: the court's middle (not between the ball and the wall it is played along, where the player's shot comes back)
         const hb = st.hips, out = Math.sign(from[0]) * (x + rx(hb[0], hb[2], yaw) - from[0]);
-        const score = -1.6 * Math.abs(phi) - 2.5 * Math.abs(st.tau) - 0.35 * Math.abs(turn) + Math.min(0, wall - 0.5) * 5 + Math.min(0, rq - 0.12) * 5 + Math.min(0, near - 1.0) * 3
-          - (out > -0.2 ? 0.8 + out : 0) - 0.04 * order + (key === prefer ? 0.12 : 0)
+        const score = -1.6 * Math.abs(phi) - 2.5 * Math.abs(st.tau) - 0.35 * Math.abs(turn) - TURN_COST * Math.max(0, Math.abs(turn) - 0.75) - (stepped ? 1.5 * Math.abs(wrapPi(yaw - Math.PI)) : 0) - (BH_COST[key] || 0) + Math.min(0, wall - 0.5) * 5 + Math.min(0, rq - 0.12) * 5 + Math.min(0, near - 1.0) * 3
+          - (out > -0.2 ? OUT_COST * (0.8 + out) : 0) - 0.04 * order + (key === prefer ? 0.12 : 0)
           + (stay ? 0.3 * Math.max(0, 1 - Math.hypot(x - stay.x, z - stay.z) / 0.6) * Math.max(0, 1 - Math.abs(wrapPi(yaw - stay.yaw))) : 0);
-        if (!best || score > best.score) best = { key, clip, root: { x, z, yaw }, hitT: clip.hit + st.tau, tau: st.tau, phi, ax, turn, wall, near, rq, score };
+        if (!best || score > best.score) best = { key, clip, root: { x, z, yaw }, hitT: clip.hit + st.tau, tau: st.tau, speed: st.speed, phi, ax, turn, wall, near, rq, score };
       }
     }
   });
@@ -4758,7 +4799,8 @@ class Coach {
   eta(pace = this.pace) { const r = (m) => m.rate * (m.tag === 'move' ? pace : 1);
     let t = this.cur.tag === 'idle' ? 0 : Math.max(0, this.cur.end - this.cur.t - (this.queue.length ? this.queue[0].blend : COACH_BLEND)) / r(this.cur); for (const m of this.queue) t += (m.end - m.t - COACH_BLEND) / r(m); return Math.max(t, this.lay ? this.lay.clip.dur - this.lay.t : 0); }
   // what she is doing is let go of, where her feet are (a feed's follow-through cut short to go somewhere else)
-  cut() { Object.assign(this.at, this.feetAt); }
+  // (v1.44: headed the way the clip's frame is by then, not by the line of her feet, which a backhand's step crosses)
+  cut() { const c = this.cur; moveFrame(c, c.t, _f); this.at.x = this.feetAt.x; this.at.z = this.feetAt.z; this.at.yaw = wrapPi(_f.yaw + c.clip.end[2] * c.clip.progress(c.t)); }
   // where she will stand when the way she is on is walked (where she stands, if she is on none)
   get dest() { return this.goal && (this.cur.tag === 'move' || this.queue.length) ? this.goal : this.at; }
   // her left arm from another clip, over what the rest of her is doing (the next ball, from her pocket, as she walks)
@@ -4792,21 +4834,30 @@ class Coach {
     const A = Math.max(0.05, hitAt - now), hitT = plan.hitT, rel = Math.min(hitT, c.rel ?? hitT), toss = hitT - rel;
     let rs1 = 1, rs2 = 1;
     if (A >= toss) { const pre = A - toss; if (rel > pre) rs1 = Math.min(COACH_SWING_MAX, rel / Math.max(1e-3, pre)); m.t = Math.max(0, rel - pre * rs1); }
-    else { rs2 = Math.min(COACH_SWING_MAX, toss / A); rs1 = rs2; m.t = Math.max(0, hitT - A * rs2); }
+    else { rs2 = Math.min(COACH_SWING_MAX, toss / A); rs1 = rs2; }
+    // (v1.44) her racquet as quick as the ball it sends: the ball leaves a racquet about COACH_WHIP times as fast as its
+    // sweet spot goes, and the recorded feeds are gentle (4 to 12 m/s at the hit). So around the hit her swing is
+    // played quicker, up to COACH_WHIP_MAX times, speeding into the ball and easing out after it; from the throw to
+    // the hit takes as long as before (her arm a little slower before it speeds up), so her throw is as it was
+    const sp = Math.hypot(plan.sol.v[0], plan.sol.v[1], plan.sol.v[2]), k = Math.max(1, Math.min(COACH_WHIP_MAX, sp / (COACH_WHIP * Math.max(1, plan.speed || sp))));
+    const wm = whipMap(hitT, rel, k, toss / rs2);
+    if (A < toss / rs2) m.t = wm.at(toss / rs2 - A);
     this.queue.length = 0; this.lay = null; this.pace = 1; this.begin(m);
-    this.sw = { key: plan.key, clip: plan.key, plan, hitAt, t0: now, launched: false, move: m, rs1, rs2, rel };
+    this.sw = { key: plan.key, clip: plan.key, plan, hitAt, t0: now, launched: false, move: m, rs1, rs2, rel, wm, whip: k };
   }
   // a swing called off: standing again, where her feet are
-  abort(now) { if (this.sw && this.sw.abortAt === undefined) { this.sw.abortAt = now; if (this.cur === this.sw.move) { Object.assign(this.at, this.feetAt); this.play(this.idleKey, { tag: 'idle', blend: 0.4 }); } } }
+  abort(now) { if (this.sw && this.sw.abortAt === undefined) { this.sw.abortAt = now; if (this.cur === this.sw.move) { this.cut(); this.play(this.idleKey, { tag: 'idle', blend: 0.4 }); } } }
   // the clip's time in the swing at a game time
-  swingTime(now) { const s = this.sw, left = s.hitAt - now, r2 = s.rs2 || 1, R2 = (s.plan.hitT - (s.rel ?? s.plan.hitT)) / r2;
-    return left <= R2 ? s.plan.hitT - left * r2 : (s.rel ?? s.plan.hitT) - (left - R2) * (s.rs1 || 1); }
+  swingTime(now) { const s = this.sw, left = s.hitAt - now, R2 = s.wm.T;
+    return left <= R2 ? s.wm.at(R2 - left) : s.rel - (left - R2) * (s.rs1 || 1); }
+  // ... after the hit (s since the ball left)
+  swingAfter(dt) { const s = this.sw; return s.wm.at(s.wm.T + dt); }
   // the pose for this frame; target: the point she watches ([x, y, z]) or null
   update(now, dt, target) {
     // ---- the clips: on in time, the next one when this one is over
     let c = this.cur;
     // (a swing runs on the game's clock, so that its hit is the feed; it waits at the hit for the frame the ball leaves in)
-    if (this.sw && this.sw.move === c && this.sw.abortAt === undefined) c.t = this.sw.launched ? this.sw.plan.hitT + (now - this.sw.launchT) : Math.min(this.swingTime(now), this.sw.plan.hitT);
+    if (this.sw && this.sw.move === c && this.sw.abortAt === undefined) c.t = this.sw.launched ? this.swingAfter(now - this.sw.launchT) : Math.min(this.swingTime(now), this.sw.plan.hitT);
     else c.t += dt * c.rate * (c.tag === 'move' ? this.pace : 1);
     if (this.prev) { if (!this.prev.still) this.prev.t = Math.min(this.prev.clip.dur, this.prev.t + dt * this.prev.rate * (this.prev.tag === 'move' ? this.pace : 1)); this.fade += dt; if (this.fade >= c.blend) this.prev = null; }
     if (c.t >= c.end - (this.queue.length ? this.queue[0].blend : COACH_BLEND)) {
@@ -5640,7 +5691,7 @@ function tinSignCanvas(wallW, tinH) {
 
 
 
-const VERSION = '1.42';
+const VERSION = '1.44';
 // ---------------------------------------------------------------- settings
 // Racquet distance: the hand sits HZ0 further up the racquet than its nominal hand point (7.5 cm from the butt),
 // which brings the whole racquet 20 cm nearer (v1.7 felt like holding it on a 20 cm extension). Adjustable
@@ -6553,10 +6604,14 @@ function coachIdle(feeding) {
   coach.idleKey = want;
   if (c.key !== want && c.tag === 'idle' && c.t > 1.0 && !coach.prev) coach.play(want, { tag: 'idle', blend: 0.4 });
 }
-// her feet, as they are this instant, where a feed is played from (a clip under way may have taken her elsewhere)
-const coachThere = (R, dp = 0.15, dy = 0.5) => Math.hypot(coach.feetAt.x - R.x, coach.feetAt.z - R.z) <= dp && Math.abs(wrapPi(coach.feetAt.yaw - R.yaw)) <= dy;
+// she is where a feed is played from: where what she is doing leaves her (a swing: where it ends, at its place or by
+// the T; a way: its end; anything else: where she stands). (v1.44: v1.42 and v1.43 went by the line of her feet this instant,
+// which a backhand's crossover step turns right round: she took herself for facing the back wall, cut the swing short
+// and stepped back to her place with a half turn, between every two feeds)
+const coachPlace = () => { const sw = coach.sw; return sw && sw.launched && sw.abortAt === undefined && sw.move === coach.cur ? sw.plan.end : coach.cur.tag === 'move' || coach.queue.length ? coach.dest : coach.at; };
+const coachThere = (R, dp = 0.15, dy = 0.5) => { const P = coachPlace(); return Math.hypot(P.x - R.x, P.z - R.z) <= dp && Math.abs(wrapPi(P.yaw - R.yaw)) <= dy; };
 function coachTick(dt) {
-  if (!coachOn()) { coach.sw = null; CO.toss = null; CO.fresh = true; return; }
+  if (!coachOn()) { coach.sw = null; CO.toss = null; CO.fresh = true; coachBall.on = false; return; }          // (v1.44: her ball went on being drawn where it was)
   const feeding = drillNow() !== 'free' && !G.replay, waiting = G.ball !== 'play' || G.over, now = G.time, sw = coach.sw;
   const swinging = () => coach.sw && !coach.sw.launched && coach.sw.abortAt === undefined;
   // a feed put off or cancelled after she began her swing: back to standing (she starts again when it is due)
