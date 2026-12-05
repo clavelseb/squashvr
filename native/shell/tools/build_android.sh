@@ -41,7 +41,7 @@ cp "$DEPS/OpenXR-SDK/LICENSE" "$STAGE/assets/licenses/openxr-loader-Apache-2.0.t
 APK="$OUT/squashvr-native-test.apk"
 base64 -d "$HERE/android/test-key.p12.b64" > "$OUT/test-key.p12"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$PLAT/android.jar" --manifest "$HERE/android/AndroidManifest.xml" -A "$STAGE/assets" \
-  --min-sdk-version 29 --target-sdk-version 32 --version-code "$VCODE" --version-name "0.1-native-test.$VCODE"
+  --min-sdk-version 29 --target-sdk-version 32 --version-code "$VCODE" --version-name "0.1-native-test.$VCODE" --replace-version
 (cd "$STAGE" && zip -q -r "$OUT/base.apk" lib)
 "$BT/zipalign" -p -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$OUT/test-key.p12" --ks-type PKCS12 --ks-pass pass:squashvr-test --key-pass pass:squashvr-test --out "$APK" "$OUT/aligned.apk"
