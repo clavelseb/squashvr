@@ -191,6 +191,11 @@ class Headset : public XrHost {
   XrTime t0 = 0;
   double tBase = 0;
   long frames = 0, pageFrames = 0;
+  // for the log: frames the display waited for (a vsync missed), the game's time a frame (its JavaScript and GL calls)
+  XrTime lastPdt = 0;
+  long late = 0;
+  double pageMsSum = 0, pageMsMax = 0;
+  long pageMsN = 0;
 
   bool xrCheck(XrResult r, const char* what) {
     if (XR_SUCCEEDED(r)) return true;
@@ -427,9 +432,11 @@ class Headset : public XrHost {
     if (!xrRequestRate || !session) return false;
     float best = 0;
     for (float r : offered) if (fabsf(r - hz) < 0.6f) best = r;
-    if (best == 0) { say(2, "page: asks for %.0f Hz, not offered", hz); return false; }
+    // not on the list: asked anyway (Quest 3 takes any whole rate from 72 to 207 Hz, listed or not), as the browser does
+    bool listed = best != 0;
+    if (!listed) best = roundf(hz);
     XrResult r = xrRequestRate(session, best);
-    say(1, "page: asks for %.0f Hz: %s", best, XR_SUCCEEDED(r) ? "requested" : "refused");
+    say(XR_SUCCEEDED(r) ? 1 : 2, "page: asks for %.0f Hz%s: %s", best, listed ? "" : " (not on the list)", XR_SUCCEEDED(r) ? "requested" : "refused");
     return XR_SUCCEEDED(r);
   }
   void layer(float scale, bool aa, int* w, int* h) override {
@@ -605,6 +612,8 @@ class Headset : public XrHost {
     XrFrameBeginInfo bi{ XR_TYPE_FRAME_BEGIN_INFO };
     if (!XRCHK(xrBeginFrame(session, &bi))) return;
     frames++;
+    if (lastPdt && fs.predictedDisplayPeriod > 0 && fs.predictedDisplayTime - lastPdt > fs.predictedDisplayPeriod * 3 / 2) late++;
+    lastPdt = fs.predictedDisplayTime;
     if (!t0) { t0 = fs.predictedDisplayTime; tBase = nowMs(); }
     double tMs = tBase + (fs.predictedDisplayTime - t0) / 1e6;
     rt->tick();
@@ -630,7 +639,10 @@ class Headset : public XrHost {
           if (fovDirty) applyFoveation();
           curFbo = fbos[idx];
           if (scFormat == GL_SRGB8_ALPHA8) glDisable(GL_FRAMEBUFFER_SRGB_EXT);
+          double a0 = nowMs();
           int ran = rt->xrFrame(tMs);
+          double ms = nowMs() - a0;
+          pageMsSum += ms; pageMsN++; if (ms > pageMsMax) pageMsMax = ms;
           glBindFramebuffer(GL_FRAMEBUFFER, 0);
           XrSwapchainImageReleaseInfo ri{ XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO };
           XRCHK(xrReleaseSwapchainImage(sc, &ri));
@@ -883,9 +895,12 @@ void android_main(android_app* app) {
       }
       double now = nowMs();
       if (now - lastStat > 10000) {
-        say(1, "shell: %.1f frames/s (%ld drawn by the page), %d audio nodes, %d errors", (H.xr_.frames - lastFrames) * 1000.0 / (now - lastStat),
-             H.xr_.pageFrames, rt->audio ? rt->audio->liveNodes() : 0, rt->errors());
-        lastStat = now; lastFrames = H.xr_.frames;
+        Headset& X = H.xr_;
+        say(1, "shell: %.1f frames/s at %.0f Hz, %ld missed; the game's frame %.2f ms on average, %.2f at most (%ld drawn); %d audio nodes, %d errors",
+             (X.frames - lastFrames) * 1000.0 / (now - lastStat), X.session ? X.rate() : 0.f, X.late, X.pageMsN ? X.pageMsSum / X.pageMsN : 0.0, X.pageMsMax,
+             X.pageFrames, rt->audio ? rt->audio->liveNodes() : 0, rt->errors());
+        X.late = 0; X.pageMsSum = 0; X.pageMsMax = 0; X.pageMsN = 0;
+        lastStat = now; lastFrames = X.frames;
       }
     }
     say(1, "shell: closing");
