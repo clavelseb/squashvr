@@ -1,0 +1,2 @@
+# the Inter font files come from Ubuntu's fonts-inter package (tools/fetch_deps.sh)
+native/shell/assets/fonts/*.otf
