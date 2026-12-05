@@ -4,6 +4,7 @@
 #include "canvas.h"
 #include "shell.h"
 #include <plutovg.h>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -27,6 +28,7 @@ void Canvas2D::resize(int nw, int nh) {
 CanvasStore::CanvasStore(Runtime* rt) : rt_(rt) {}
 CanvasStore::~CanvasStore() {
   items.clear();
+  for (auto& e : text_) if (e.second.s) plutovg_surface_destroy(e.second.s);
   for (auto* f : faces_) if (f) plutovg_font_face_destroy(f);
 }
 int CanvasStore::create(int w, int h) {
@@ -52,23 +54,48 @@ plutovg_font_face* CanvasStore::face(int i) {
   if (!faces_[i]) for (auto* f : faces_) if (f) return f;
   return faces_[i];
 }
+// one row of premultiplied ARGB words (little-endian: B, G, R, A bytes) as RGBA bytes
+static inline void convertRow(const uint32_t* src, uint32_t* dst, int n, bool premul) {
+  if (premul) {
+    for (int x = 0; x < n; x++) { uint32_t p = src[x]; dst[x] = (p & 0xFF00FF00u) | ((p >> 16) & 0xFFu) | ((p & 0xFFu) << 16); }
+    return;
+  }
+  for (int x = 0; x < n; x++) {
+    uint32_t p = src[x], a = p >> 24;
+    if (a == 255 || a == 0) { dst[x] = (p & 0xFF00FF00u) | ((p >> 16) & 0xFFu) | ((p & 0xFFu) << 16); continue; }
+    uint32_t r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+    r = (r * 255 + a / 2) / a; g = (g * 255 + a / 2) / a; b = (b * 255 + a / 2) / a;
+    if (r > 255) r = 255;
+    if (g > 255) g = 255;
+    if (b > 255) b = 255;
+    dst[x] = (a << 24) | (b << 16) | (g << 8) | r;
+  }
+}
 bool CanvasStore::rgba(int id, bool premul, bool flipY, std::vector<uint8_t>& out, int* w, int* h) {
+  int y0, y1;
+  return rgbaUpdate(id, premul, flipY, out, false, w, h, &y0, &y1);
+}
+bool CanvasStore::rgbaUpdate(int id, bool premul, bool flipY, std::vector<uint8_t>& out, bool keep, int* w, int* h, int* y0, int* y1) {
   Canvas2D* c = get(id);
   if (!c) return false;
   *w = c->w; *h = c->h;
-  out.resize((size_t)c->w * c->h * 4);
+  size_t rowBytes = (size_t)c->w * 4, total = rowBytes * c->h;
+  if (out.size() != total) { out.resize(total); keep = false; }
   const uint8_t* src = plutovg_surface_get_data(c->surface);
   int stride = plutovg_surface_get_stride(c->surface);
+  *y0 = c->h; *y1 = -1;
+  std::vector<uint32_t> row(keep ? c->w : 0);
   for (int y = 0; y < c->h; y++) {
-    const uint32_t* row = reinterpret_cast<const uint32_t*>(src + (size_t)stride * y);
-    uint8_t* o = out.data() + (size_t)(flipY ? c->h - 1 - y : y) * c->w * 4;
-    for (int x = 0; x < c->w; x++) {
-      uint32_t p = row[x];        // premultiplied ARGB
-      uint32_t a = p >> 24, r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
-      if (!premul && a && a < 255) { r = (r * 255 + a / 2) / a; g = (g * 255 + a / 2) / a; b = (b * 255 + a / 2) / a; }
-      o[0] = (uint8_t)(r > 255 ? 255 : r); o[1] = (uint8_t)(g > 255 ? 255 : g); o[2] = (uint8_t)(b > 255 ? 255 : b); o[3] = (uint8_t)a;
-      o += 4;
-    }
+    const uint32_t* s = reinterpret_cast<const uint32_t*>(src + (size_t)stride * y);
+    int oy = flipY ? c->h - 1 - y : y;
+    uint32_t* o = reinterpret_cast<uint32_t*>(out.data() + rowBytes * oy);
+    if (keep) {
+      convertRow(s, row.data(), c->w, premul);
+      if (!memcmp(row.data(), o, rowBytes)) continue;
+      memcpy(o, row.data(), rowBytes);
+    } else convertRow(s, o, c->w, premul);
+    if (oy < *y0) *y0 = oy;
+    if (oy > *y1) *y1 = oy;
   }
   return true;
 }
@@ -221,6 +248,54 @@ static float glyphs(plutovg_font_face_t* face, float size, float spacing, const 
   }
   return x;
 }
+const CanvasStore::TextImage* CanvasStore::textImage(const std::string& key, plutovg_font_face* face, float size, float spacing,
+                                                     const std::string& text, float kx, float ky, float fx, float fy, const double* c) {
+  auto it = text_.find(key);
+  if (it != text_.end()) { it->second.used = ++textTick_; return &it->second; }
+  plutovg_path_t* p = plutovg_path_create();
+  glyphs(face, size, spacing, codepoints(text), p);
+  plutovg_matrix_t m;
+  plutovg_matrix_init_translate(&m, fx, fy);
+  plutovg_matrix_scale(&m, kx, ky);
+  plutovg_path_transform(p, &m);
+  plutovg_rect_t r{};
+  plutovg_path_extents(p, &r, false);
+  TextImage ti;
+  if (r.w > 0 && r.h > 0) {
+    int x0 = (int)std::floor(r.x) - 1, y0 = (int)std::floor(r.y) - 1;
+    int x1 = (int)std::ceil(r.x + r.w) + 1, y1 = (int)std::ceil(r.y + r.h) + 1;
+    if ((long)(x1 - x0) * (y1 - y0) > (1L << 20)) { plutovg_path_destroy(p); return nullptr; }   // large text: drawn directly
+    ti.ox = x0; ti.oy = y0; ti.w = x1 - x0; ti.h = y1 - y0;
+    ti.s = plutovg_surface_create(ti.w, ti.h);
+    plutovg_canvas_t* cv = plutovg_canvas_create(ti.s);
+    plutovg_canvas_translate(cv, (float)-x0, (float)-y0);
+    plutovg_canvas_add_path(cv, p);
+    plutovg_canvas_set_rgba(cv, (float)c[0], (float)c[1], (float)c[2], (float)c[3]);
+    plutovg_canvas_set_fill_rule(cv, PLUTOVG_FILL_RULE_NON_ZERO);
+    plutovg_canvas_fill(cv);
+    plutovg_canvas_destroy(cv);
+    ti.bytes = (size_t)ti.w * ti.h * 4;
+  }
+  plutovg_path_destroy(p);
+  ti.bytes += key.size() + 64;
+  ti.used = ++textTick_;
+  // at most about 24 MB of these: the ones used longest ago go first
+  if (textBytes_ + ti.bytes > (24u << 20)) {
+    std::vector<std::pair<uint64_t, std::string>> order;
+    order.reserve(text_.size());
+    for (auto& e : text_) order.emplace_back(e.second.used, e.first);
+    std::sort(order.begin(), order.end());
+    for (auto& o : order) {
+      if (textBytes_ + ti.bytes <= (16u << 20)) break;
+      auto e = text_.find(o.second);
+      if (e->second.s) plutovg_surface_destroy(e->second.s);
+      textBytes_ -= e->second.bytes;
+      text_.erase(e);
+    }
+  }
+  textBytes_ += ti.bytes;
+  return &(text_[key] = ti);
+}
 static void c2dMeasure(const Args& a) {
   Runtime* rt = Runtime::from(a.GetIsolate());
   v8::Isolate* iso = a.GetIsolate();
@@ -243,12 +318,49 @@ static void c2dText(const Args& a) {
   CV;
   plutovg_font_face_t* face = rt->canvas->face(inum(a, 5));
   if (!face) return;
+  std::string text = str(iso, a[2]);
+  float x = (float)num(a, 3), y = (float)num(a, 4), size = (float)num(a, 6), spacing = (float)num(a, 7), sx = (float)num(a, 8);
+  plutovg_matrix_t cm;
+  plutovg_canvas_get_matrix(cv, &cm);
+#ifndef SHELL_NO_TEXT_CACHE
+  if (!inum(a, 1) && num(a, 9) >= 0 && cm.b == 0 && cm.c == 0 && cm.a > 0 && cm.d > 0) {
+    // filled in a plain colour, not turned: the text's image, made once (CanvasStore::textImage)
+    double c[4] = { num(a, 9), num(a, 10), num(a, 11), num(a, 12) };
+    double dx = (double)cm.a * x + cm.e, dy = (double)cm.d * y + cm.f;
+    double ix = std::floor(dx), iy = std::floor(dy);
+    int qx = (int)std::lround((dx - ix) * 4), qy = (int)std::lround((dy - iy) * 4);
+    if (qx == 4) { qx = 0; ix += 1; }
+    if (qy == 4) { qy = 0; iy += 1; }
+    float kx = sx * cm.a, ky = cm.d;
+    struct { int face, qx, qy; float size, spacing, kx, ky; float c[4]; } k{ inum(a, 5), qx, qy, size, spacing, kx, ky,
+                                                                            { (float)c[0], (float)c[1], (float)c[2], (float)c[3] } };
+    std::string key(reinterpret_cast<const char*>(&k), sizeof k);
+    key += text;
+    const CanvasStore::TextImage* ti = rt->canvas->textImage(key, face, size, spacing, text, kx, ky, qx / 4.0f, qy / 4.0f, c);
+    if (ti) {
+      if (!ti->s) return;      // nothing to draw (spaces)
+      float px = (float)(ix + ti->ox), py = (float)(iy + ti->oy);
+      KeepPath keep(cv);
+      plutovg_canvas_save(cv);
+      plutovg_canvas_reset_matrix(cv);
+      plutovg_matrix_t tm;
+      plutovg_matrix_init_translate(&tm, px, py);
+      plutovg_canvas_set_texture(cv, ti->s, PLUTOVG_TEXTURE_TYPE_PLAIN, 1, &tm);
+      plutovg_canvas_new_path(cv);
+      plutovg_canvas_rect(cv, px, py, (float)ti->w, (float)ti->h);
+      plutovg_canvas_set_fill_rule(cv, PLUTOVG_FILL_RULE_NON_ZERO);
+      plutovg_canvas_fill(cv);
+      plutovg_canvas_restore(cv);
+      return;
+    }
+  }
+#endif
   KeepPath keep(cv);
   plutovg_path_t* p = plutovg_path_create();
-  glyphs(face, (float)num(a, 6), (float)num(a, 7), codepoints(str(iso, a[2])), p);
+  glyphs(face, size, spacing, codepoints(text), p);
   plutovg_matrix_t m, t;
-  plutovg_matrix_init_scale(&m, (float)num(a, 8), 1);
-  plutovg_matrix_init_translate(&t, (float)num(a, 3), (float)num(a, 4));
+  plutovg_matrix_init_scale(&m, sx, 1);
+  plutovg_matrix_init_translate(&t, x, y);
   plutovg_matrix_multiply(&m, &m, &t);
   plutovg_path_transform(p, &m);
   plutovg_canvas_new_path(cv);

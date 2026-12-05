@@ -10,7 +10,7 @@ that can go on the Horizon store.
 | JavaScript | V8 10 with its JIT (`v8-android-jit`) |
 | WebXR (session, poses, controllers, refresh rate, foveation, room) | OpenXR (Khronos loader; Meta's runtime) |
 | WebGL 2 | OpenGL ES 3, call for call (`src/core/gl_bind.cpp`) |
-| 2D canvas (menus, wall boxes, labels) | PlutoVG, with the Inter font (`src/core/canvas.cpp`) |
+| 2D canvas (menus, wall boxes, labels) | PlutoVG, with the Inter font (`src/core/canvas.cpp`); each label drawn once, then copied |
 | Web Audio (voice, ball, reverb, 3D sound) | the shell's own mixer, on AAudio (`src/core/audio.cpp`) |
 | decodeAudioData (Ogg Opus) | libopus |
 | a Worker, timers, localStorage | threads, the frame loop, a file |
@@ -38,9 +38,19 @@ It is signed with a throwaway test key (`android/test-key.p12.b64`, its password
 testing only. A store build needs a real key, kept out of the repository.
 
 The app writes a log to `Android/data/com.clavelseb.squashvr/files/shell-log.txt` (also in `adb logcat -s SquashVR`):
-the headset's refresh rates, the frame rate reached, errors.
+the headset's refresh rates, the frame rate reached, errors. Every 10 s a line gives the frames per second, the
+missed frames, the game's own time per frame and, from the headset itself (`XR_META_performance_metrics`), the app's
+GPU and CPU time per frame and how busy the GPU and CPU are: at 207 Hz a frame has 4.8 ms, at 180 Hz 5.6 ms, at
+150 Hz 6.7 ms.
 
-## What has been tested (Linux, Mesa's OpenGL ES; not yet on a headset)
+## What has been tested
+
+On a Quest 3: the app runs, and 207 Hz can be set (it drops frames there). The menu was slow to answer the pointer:
+each hover redraws the whole 1024 × 1154 panel, which took about 26 ms to draw and 18 ms to send to the GPU here,
+more on the headset. Now about 4 ms and 1.5 ms: labels are drawn once and then copied, PlutoVG is built with `-O3`,
+and only the rows that changed are sent.
+
+On Linux (Mesa's OpenGL ES):
 
 - The game's own suites, unchanged, in the shell instead of Chromium: menu (50 checks), beginner (79), coach,
   deception, coach moves (28), fight (110), voice (the whole Ogg Opus recording decoded by the shell): all pass.

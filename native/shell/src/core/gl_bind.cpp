@@ -78,7 +78,7 @@ static void glDelete(const Args& a) {
   if (!n || num(a, 1) < 0) return;
   switch (inum(a, 0)) {
     case 0: glDeleteBuffers(1, &n); break;
-    case 1: glDeleteTextures(1, &n); break;
+    case 1: { glDeleteTextures(1, &n); auto* cs = Runtime::from(a.GetIsolate())->canvas.get(); cs->texCopies.erase(n); cs->texEpoch++; break; }
     case 2: glDeleteShader(n); break;
     case 3: glDeleteProgram(n); break;
     case 4: glDeleteVertexArrays(1, &n); break;
@@ -100,27 +100,49 @@ static void glTexParameterf_(const Args& a) { glTexParameterf(E(a, 0), E(a, 1), 
 static void glGenerateMipmap_(const Args& a) { glGenerateMipmap(E(a, 0)); }
 static void glPixelStorei_(const Args& a) { glPixelStorei(E(a, 0), I(a, 1)); }
 static void glTexImage2D_(const Args& a) {
+  Runtime::from(a.GetIsolate())->canvas->texEpoch++;
   Bytes b = bytes(a[8]);
   glTexImage2D(E(a, 0), I(a, 1), I(a, 2), I(a, 3), I(a, 4), I(a, 5), E(a, 6), E(a, 7), b.data);
 }
 static void glTexSubImage2D_(const Args& a) {
+  Runtime::from(a.GetIsolate())->canvas->texEpoch++;
   Bytes b = bytes(a[8]);
   glTexSubImage2D(E(a, 0), I(a, 1), I(a, 2), I(a, 3), I(a, 4), I(a, 5), E(a, 6), E(a, 7), b.data);
 }
-// a 2D canvas as a texture (RGBA bytes; the page's premultiply and flip settings)
+// a 2D canvas as a texture (RGBA bytes; the page's premultiply and flip settings). The menu sends its whole panel
+// again after each redraw, a hover included: when the texture last got this same canvas at this size (and nothing
+// else changed a texture's pixels since), only the rows that differ are sent, and nothing when none do.
 static void glTexImageCanvas(const Args& a) {
   Runtime* rt = Runtime::from(a.GetIsolate());
-  std::vector<uint8_t> px;
-  int w = 0, h = 0;
-  if (!rt->canvas->rgba(inum(a, 5), inum(a, 6) != 0, inum(a, 7) != 0, px, &w, &h)) return;
+  CanvasStore* cs = rt->canvas.get();
+  GLenum target = E(a, 0), format = E(a, 3), type = E(a, 4);
+  GLint level = I(a, 1), ifmt = I(a, 2);
+  int id = inum(a, 5), w = 0, h = 0, y0 = 0, y1 = -1;
+  bool premul = inum(a, 6) != 0, flip = inum(a, 7) != 0;
   GLint align = 4;
   glGetIntegerv(GL_UNPACK_ALIGNMENT, &align);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-  glTexImage2D(E(a, 0), I(a, 1), I(a, 2), w, h, 0, E(a, 3), E(a, 4), px.data());
+  GLint bound = 0;
+  if (target == GL_TEXTURE_2D && level == 0 && format == GL_RGBA && type == GL_UNSIGNED_BYTE) glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+  if (bound) {
+    CanvasStore::TexCopy& tc = cs->texCopies[(unsigned)bound];
+    Canvas2D* c = cs->get(id);
+    bool same = c && tc.canvas == id && tc.w == c->w && tc.h == c->h && tc.ifmt == ifmt && tc.premul == premul && tc.flip == flip &&
+                tc.epoch == cs->texEpoch;
+    if (!cs->rgbaUpdate(id, premul, flip, tc.px, same, &w, &h, &y0, &y1)) { cs->texCopies.erase((unsigned)bound); glPixelStorei(GL_UNPACK_ALIGNMENT, align); return; }
+    if (!same) glTexImage2D(target, 0, ifmt, w, h, 0, format, type, tc.px.data());
+    else if (y1 >= y0) glTexSubImage2D(target, 0, 0, y0, w, y1 - y0 + 1, format, type, tc.px.data() + (size_t)y0 * w * 4);
+    tc.canvas = id; tc.w = w; tc.h = h; tc.ifmt = ifmt; tc.premul = premul; tc.flip = flip; tc.epoch = cs->texEpoch;
+  } else {
+    cs->texEpoch++;
+    std::vector<uint8_t> px;
+    if (cs->rgba(id, premul, flip, px, &w, &h)) glTexImage2D(target, level, ifmt, w, h, 0, format, type, px.data());
+  }
   glPixelStorei(GL_UNPACK_ALIGNMENT, align);
 }
 static void glTexSubImageCanvas(const Args& a) {
   Runtime* rt = Runtime::from(a.GetIsolate());
+  rt->canvas->texEpoch++;
   std::vector<uint8_t> px;
   int w = 0, h = 0;
   if (!rt->canvas->rgba(inum(a, 4), inum(a, 5) != 0, inum(a, 6) != 0, px, &w, &h)) return;
@@ -280,7 +302,7 @@ static void glBindFramebuffer_(const Args& a) {
   GLuint fb = f < 0 ? (rt->host->xr() ? rt->host->xr()->layerFbo() : 0) : f == 0 ? rt->host->defaultFbo() : (GLuint)f;
   glBindFramebuffer(E(a, 0), fb);
 }
-static void glFramebufferTexture2D_(const Args& a) { glFramebufferTexture2D(E(a, 0), E(a, 1), E(a, 2), U(a, 3), I(a, 4)); }
+static void glFramebufferTexture2D_(const Args& a) { Runtime::from(a.GetIsolate())->canvas->texEpoch++; glFramebufferTexture2D(E(a, 0), E(a, 1), E(a, 2), U(a, 3), I(a, 4)); }
 static void glBindRenderbuffer_(const Args& a) { glBindRenderbuffer(E(a, 0), U(a, 1)); }
 static void glRenderbufferStorage_(const Args& a) {
   if (inum(a, 1) > 0) glRenderbufferStorageMultisample(E(a, 0), I(a, 1), E(a, 2), I(a, 3), I(a, 4));
