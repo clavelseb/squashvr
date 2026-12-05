@@ -1,0 +1,77 @@
+# Squash VR native shell: the Quest app (APK), built from the game's page in this branch, and the shell's own test
+# (the game run in the shell on Linux). The APK goes on the "native-test" release. Each job's log is kept on a branch
+# of its own (native-shell-logs-apk, native-shell-logs-tests), so it can be read without signing in.
+name: Native shell
+on:
+  push:
+    branches: [native-shell]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-shell
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/build.log"
+          {
+            echo "run ${{ github.run_number }}, commit ${{ github.sha }}"
+            if [ -f build.mjs ] && [ -d src ]; then node build.mjs; PAGE=dist/squash-vr.html; elif [ -f squash-vr.html ]; then PAGE=squash-vr.html; else PAGE=index.html; fi
+            echo "page: $PAGE"
+            sudo apt-get update -q && sudo apt-get install -y -q fonts-inter ninja-build
+            bash native/shell/tools/fetch_deps.sh "$RUNNER_TEMP/deps"
+            bash native/shell/tools/build_android.sh "$RUNNER_TEMP/deps" "$PAGE" "$RUNNER_TEMP/out" "${{ github.run_number }}"
+          } 2>&1 | tee "$LOG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: squashvr-native-test
+          path: ${{ runner.temp }}/out/squashvr-native-test.apk
+      - name: Onto the native-test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view native-test >/dev/null 2>&1 || gh release create native-test --prerelease --target native-shell \
+            --title "Native shell: test build" --notes "Squash VR as a Quest app (native shell running the game's JavaScript). Test build, signed with a test key: see native/shell/README.md."
+          gh release upload native-test "$RUNNER_TEMP/out/squashvr-native-test.apk" --clobber
+          echo "release: native-test, run ${{ github.run_number }}" >> "$RUNNER_TEMP/build.log"
+      - name: Keep the log
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" && cd "$RUNNER_TEMP/logs" && git init -q && git checkout -q -b logs
+          cp "$RUNNER_TEMP/build.log" . 2>/dev/null || echo "no log" > build.log
+          echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > status.txt
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "apk log, run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/native-shell-logs-apk
+  shell-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and run
+        run: |
+          set -o pipefail
+          {
+            echo "run ${{ github.run_number }}, commit ${{ github.sha }}"
+            if [ -f build.mjs ] && [ -d src ]; then node build.mjs; PAGE=dist/squash-vr.html; elif [ -f squash-vr.html ]; then PAGE=squash-vr.html; else PAGE=index.html; fi
+            sudo apt-get update -q && sudo apt-get install -y -q fonts-inter ninja-build libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri
+            bash native/shell/tools/fetch_deps.sh "$RUNNER_TEMP/deps"
+            bash native/shell/tools/build_linux.sh "$RUNNER_TEMP/deps" "$RUNNER_TEMP/build-linux"
+            SHELL_ADDON="$RUNNER_TEMP/build-linux/shell.node" node native/shell/linux/smoke.mjs "$PAGE" "$RUNNER_TEMP/shots"
+          } 2>&1 | tee "$RUNNER_TEMP/test.log"
+      - name: Keep the log
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" && cd "$RUNNER_TEMP/logs" && git init -q && git checkout -q -b logs
+          cp "$RUNNER_TEMP/test.log" . 2>/dev/null || echo "no log" > test.log
+          cp "$RUNNER_TEMP"/shots/*.png . 2>/dev/null || true
+          echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > status.txt
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "test log, run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/native-shell-logs-tests
