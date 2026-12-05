@@ -24,6 +24,7 @@ if [ ! -f fonts/Inter-Regular.otf ]; then
   [ -f "$F/Inter-Regular.otf" ] || { echo "Inter: install the fonts-inter package (apt)"; exit 1; }
   mkdir -p fonts
   for w in Regular Medium SemiBold Bold ExtraBold Black; do cp "$F/Inter-$w.otf" fonts/; done
+  cp /usr/share/doc/fonts-inter/copyright fonts/Inter-LICENSE.txt
   echo "Inter: $(sha256sum fonts/Inter-Regular.otf | cut -c1-16) (tested: be6d709dcb730dda)"
 fi
 mkdir -p "$SHELL_DIR/assets/fonts" && cp -n fonts/*.otf "$SHELL_DIR/assets/fonts/" 2>/dev/null || true
