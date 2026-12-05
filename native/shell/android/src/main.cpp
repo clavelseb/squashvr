@@ -28,6 +28,8 @@
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <string>
+#include <vector>
 #include "shell.h"
 #include "audio.h"
 #include "canvas.h"
@@ -52,7 +54,7 @@ void logLine(int level, const std::string& text) {
   }
 }
 void say(int level, const char* fmt, ...) {
-  char buf[1024];
+  char buf[4096];
   va_list ap;
   va_start(ap, fmt);
   vsnprintf(buf, sizeof buf, fmt, ap);
@@ -174,6 +176,13 @@ class Headset : public XrHost {
   PFN_xrUpdateSwapchainFB xrUpdateSc = nullptr;
   PFN_xrPerfSettingsSetPerformanceLevelEXT xrPerf = nullptr;
   PFN_xrSetAndroidApplicationThreadKHR xrThread = nullptr;
+  // the headset's own timings (XR_META_performance_metrics): the app's GPU and CPU time per frame, how busy they are
+  PFN_xrEnumeratePerformanceMetricsCounterPathsMETA xrMetricPaths = nullptr;
+  PFN_xrSetPerformanceMetricsStateMETA xrMetricState = nullptr;
+  PFN_xrQueryPerformanceMetricsCounterMETA xrMetricQuery = nullptr;
+  struct Metric { XrPath path; const char* label; double sum = 0, max = 0, last = 0; int n = 0, unit = 0; };
+  std::vector<Metric> metrics;
+  double metricAt = 0;
   PFNGLFRAMEBUFFERTEXTURE2DMULTISAMPLEEXTPROC glFbTexMs = nullptr;
   PFNGLRENDERBUFFERSTORAGEMULTISAMPLEEXTPROC glRbMs = nullptr;
   bool srgbWriteControl = false;
@@ -230,7 +239,7 @@ class Headset : public XrHost {
     say(1, "openxr: %u extensions: %s", n, list.c_str());
     const char* want[] = { XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME, XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME, "XR_FB_display_refresh_rate",
                            "XR_FB_foveation", "XR_FB_foveation_configuration", "XR_FB_swapchain_update_state", "XR_EXT_performance_settings",
-                           "XR_KHR_android_thread_settings", "XR_EXT_local_floor" };
+                           "XR_KHR_android_thread_settings", "XR_EXT_local_floor", "XR_META_performance_metrics" };
     std::vector<const char*> on;
     for (const char* e : want) if (avail.count(e)) { on.push_back(e); exts.insert(e); }
     if (!has(XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME)) { say(3, "openxr: no OpenGL ES support"); return false; }
@@ -276,6 +285,10 @@ class Headset : public XrHost {
     if (has("XR_FB_swapchain_update_state")) fn("xrUpdateSwapchainFB", &xrUpdateSc);
     if (has("XR_EXT_performance_settings")) fn("xrPerfSettingsSetPerformanceLevelEXT", &xrPerf);
     if (has("XR_KHR_android_thread_settings")) fn("xrSetAndroidApplicationThreadKHR", &xrThread);
+    if (has("XR_META_performance_metrics")) {
+      fn("xrEnumeratePerformanceMetricsCounterPathsMETA", &xrMetricPaths); fn("xrSetPerformanceMetricsStateMETA", &xrMetricState);
+      fn("xrQueryPerformanceMetricsCounterMETA", &xrMetricQuery);
+    }
     return true;
   }
 
@@ -469,6 +482,60 @@ class Headset : public XrHost {
   unsigned layerFbo() override { return curFbo; }
   void depth(float n, float f) override { if (n > 0 && f > n) { nearZ = n; farZ = f; } }
 
+  void startMetrics() {
+    metrics.clear();
+    if (!xrMetricPaths || !xrMetricState || !xrMetricQuery) return;
+    XrPerformanceMetricsStateMETA st{ XR_TYPE_PERFORMANCE_METRICS_STATE_META };
+    st.enabled = XR_TRUE;
+    if (!XRCHK(xrMetricState(session, &st))) return;
+    uint32_t n = 0;
+    if (XR_FAILED(xrMetricPaths(inst, 0, &n, nullptr)) || !n) return;
+    std::vector<XrPath> paths(n);
+    xrMetricPaths(inst, n, &n, paths.data());
+    static const struct { const char* end; const char* label; } keep[] = {
+      { "/app/gpu_frametime", "app GPU" }, { "/app/cpu_frametime", "app CPU" }, { "/device/gpu_utilization", "GPU busy" },
+      { "/device/cpu_utilization_average", "CPU busy (average core)" }, { "/device/cpu_utilization_worst", "CPU busy (busiest core)" },
+      { "/compositor/dropped_frame_count", "compositor dropped" } };
+    std::string all;
+    for (XrPath p : paths) {
+      char buf[XR_MAX_PATH_LENGTH];
+      uint32_t len = 0;
+      if (XR_FAILED(xrPathToString(inst, p, sizeof buf, &len, buf))) continue;
+      all += std::string(buf) + " ";
+      size_t bl = strlen(buf);
+      for (auto& k : keep) {
+        size_t kl = strlen(k.end);
+        if (bl >= kl && !strcmp(buf + bl - kl, k.end)) { Metric m; m.path = p; m.label = k.label; metrics.push_back(m); }
+      }
+    }
+    say(1, "openxr: performance counters: %s", all.c_str());
+  }
+  void sampleMetrics(double now) {
+    if (metrics.empty() || now - metricAt < 250) return;
+    metricAt = now;
+    for (auto& m : metrics) {
+      XrPerformanceMetricsCounterMETA c{ XR_TYPE_PERFORMANCE_METRICS_COUNTER_META };
+      if (XR_FAILED(xrMetricQuery(session, m.path, &c)) || !(c.counterFlags & XR_PERFORMANCE_METRICS_COUNTER_ANY_VALUE_VALID_BIT_META)) continue;
+      double v = (c.counterFlags & XR_PERFORMANCE_METRICS_COUNTER_FLOAT_VALUE_VALID_BIT_META) ? c.floatValue : (double)c.uintValue;
+      m.unit = (int)c.counterUnit; m.last = v; m.sum += v; m.n++;
+      if (v > m.max) m.max = v;
+    }
+  }
+  // the counters since the last call (milliseconds and percentages: average and most; counts: the latest)
+  std::string metricsText() {
+    std::string out;
+    char b[160];
+    for (auto& m : metrics) {
+      if (!m.n) continue;
+      if (m.unit == XR_PERFORMANCE_METRICS_COUNTER_UNIT_MILLISECONDS_META) snprintf(b, sizeof b, "; %s %.2f ms (at most %.2f)", m.label, m.sum / m.n, m.max);
+      else if (m.unit == XR_PERFORMANCE_METRICS_COUNTER_UNIT_PERCENTAGE_META) snprintf(b, sizeof b, "; %s %.0f %% (at most %.0f)", m.label, m.sum / m.n, m.max);
+      else snprintf(b, sizeof b, "; %s %.0f", m.label, m.last);
+      out += b;
+      m.sum = 0; m.max = 0; m.n = 0;
+    }
+    return out;
+  }
+
   void makeSwapchain(int w, int h) {
     if (sc && w == scW && h == scH) return;
     destroySwapchain();
@@ -563,6 +630,7 @@ class Headset : public XrHost {
                 xrThread(session, XR_ANDROID_THREAD_TYPE_APPLICATION_MAIN_KHR, (uint32_t)gettid());
                 xrThread(session, XR_ANDROID_THREAD_TYPE_RENDERER_MAIN_KHR, (uint32_t)gettid());
               }
+              startMetrics();
               maybeStartPage();
             }
           } else if (state == XR_SESSION_STATE_STOPPING) {
@@ -879,6 +947,7 @@ void android_main(android_app* app) {
         if (!H.xr_.createSession(dpy, cfg, ctx)) { say(3, "openxr: no session"); xrOk = false; }
       }
       if (H.xr_.session) H.xr_.pollEvents();
+      if (H.xr_.running) H.xr_.sampleMetrics(nowMs());
       {
         v8::HandleScope hs(iso);
         if (H.xr_.running) {
@@ -896,9 +965,9 @@ void android_main(android_app* app) {
       double now = nowMs();
       if (now - lastStat > 10000) {
         Headset& X = H.xr_;
-        say(1, "shell: %.1f frames/s at %.0f Hz, %ld missed; the game's frame %.2f ms on average, %.2f at most (%ld drawn); %d audio nodes, %d errors",
+        say(1, "shell: %.1f frames/s at %.0f Hz, %ld missed; the game's frame %.2f ms on average, %.2f at most (%ld drawn); %d audio nodes, %d errors%s",
              (X.frames - lastFrames) * 1000.0 / (now - lastStat), X.session ? X.rate() : 0.f, X.late, X.pageMsN ? X.pageMsSum / X.pageMsN : 0.0, X.pageMsMax,
-             X.pageFrames, rt->audio ? rt->audio->liveNodes() : 0, rt->errors());
+             X.pageFrames, rt->audio ? rt->audio->liveNodes() : 0, rt->errors(), X.metricsText().c_str());
         X.late = 0; X.pageMsSum = 0; X.pageMsMax = 0; X.pageMsN = 0;
         lastStat = now; lastFrames = X.frames;
       }
