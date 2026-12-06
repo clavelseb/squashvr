@@ -1,0 +1,414 @@
+run 9, commit 860d65d4584b55f84dbc817586dcf9244fa46f46
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Hit:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble InRelease
+Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1540 kB]
+Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [326 kB]
+Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1730 kB]
+Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [348 kB]
+Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2069 kB]
+Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [470 kB]
+Get:13 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [59.6 kB]
+Get:14 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [15.1 kB]
+Get:15 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [31.2 kB]
+Get:16 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1264 kB]
+Get:17 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/main Translation-en [250 kB]
+Get:18 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1258 kB]
+Get:24 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [903 kB]
+Get:19 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [257 kB]
+Get:20 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1916 kB]
+Get:21 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [435 kB]
+Get:22 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [54.3 kB]
+Get:23 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.2 kB]
+Get:25 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [825 kB]
+Fetched 14.1 MB in 1s (11.4 MB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+libgl1-mesa-dri is already the newest version (25.2.8-0ubuntu0.24.04.5).
+libgl1-mesa-dri set to manually installed.
+The following NEW packages will be installed:
+  fonts-inter libegl-mesa0 libegl1 libgles2 ninja-build
+0 upgraded, 5 newly installed, 0 to remove and 60 not upgraded.
+Need to get 5485 kB of archives.
+After this operation, 22.6 MB of additional disk space will be used.
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 fonts-inter all 4.0+ds-1 [5193 kB]
+Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libegl-mesa0 amd64 25.2.8-0ubuntu0.24.04.5 [117 kB]
+Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 ninja-build amd64 1.11.1-2 [129 kB]
+Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libegl1 amd64 1.7.0-1build1 [28.7 kB]
+Get:6 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libgles2 amd64 1.7.0-1build1 [17.1 kB]
+Fetched 5485 kB in 1s (5433 kB/s)
+Selecting previously unselected package fonts-inter.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 216822 files and directories currently installed.)
+Preparing to unpack .../fonts-inter_4.0+ds-1_all.deb ...
+Unpacking fonts-inter (4.0+ds-1) ...
+Selecting previously unselected package libegl-mesa0:amd64.
+Preparing to unpack .../libegl-mesa0_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package ninja-build.
+Preparing to unpack .../ninja-build_1.11.1-2_amd64.deb ...
+Unpacking ninja-build (1.11.1-2) ...
+Selecting previously unselected package libegl1:amd64.
+Preparing to unpack .../libegl1_1.7.0-1build1_amd64.deb ...
+Unpacking libegl1:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgles2:amd64.
+Preparing to unpack .../libgles2_1.7.0-1build1_amd64.deb ...
+Unpacking libgles2:amd64 (1.7.0-1build1) ...
+Setting up ninja-build (1.11.1-2) ...
+Setting up libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libgles2:amd64 (1.7.0-1build1) ...
+Setting up fonts-inter (4.0+ds-1) ...
+Setting up libegl1:amd64 (1.7.0-1build1) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Not building database; man-db/auto-update is not 'true'.
+Processing triggers for fontconfig (2.15.0-1.1ubuntu2) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+plutovg at 557a818
+opus at ddbe4838
+OpenXR-SDK at 24a1f2b
+EGL-Registry at aa39a34
+OpenGL-Registry at 6af574a
+Inter: be6d709dcb730dda (tested: be6d709dcb730dda)
+V8 for Android: 10.0
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Git: /usr/bin/git (found version "2.56.1")
+-- Opus package version from git repo: 1.5.2
+-- Opus project version: 1.5.2
+-- Performing Test VLA_SUPPORTED
+-- Performing Test VLA_SUPPORTED -- success
+-- Looking for alloca.h
+-- Looking for alloca.h - found
+-- Looking for alloca
+-- Looking for alloca - found
+-- Looking for floor in m
+-- Looking for floor in m - found
+-- Looking for lrintf
+-- Looking for lrintf - found
+-- Looking for lrint
+-- Looking for lrint - found
+-- Performing Test CPU_INFO_BY_ASM_SUPPORTED
+-- Performing Test CPU_INFO_BY_ASM_SUPPORTED -- success
+-- Looking for cpuid.h
+-- Looking for cpuid.h - found
+-- Performing Test CPU_INFO_BY_C_SUPPORTED
+-- Performing Test CPU_INFO_BY_C_SUPPORTED -- success
+-- Check SIMD support by compiler
+-- Looking for xmmintrin.h
+-- Looking for xmmintrin.h - found
+-- Performing Test SSE1_SUPPORTED
+-- Performing Test SSE1_SUPPORTED - Success
+-- Looking for emmintrin.h
+-- Looking for emmintrin.h - found
+-- Performing Test SSE2_SUPPORTED
+-- Performing Test SSE2_SUPPORTED - Success
+-- Looking for smmintrin.h
+-- Looking for smmintrin.h - found
+-- Performing Test SSE4_1_SUPPORTED
+-- Performing Test SSE4_1_SUPPORTED - Success
+-- Looking for immintrin.h
+-- Looking for immintrin.h - found
+-- Performing Test AVX2_SUPPORTED
+-- Performing Test AVX2_SUPPORTED - Success
+-- Performing Test FAST_MATH_SUPPORTED
+-- Performing Test FAST_MATH_SUPPORTED - Success
+-- Performing Test STACK_PROTECTOR_SUPPORTED
+-- Performing Test STACK_PROTECTOR_SUPPORTED - Success
+-- Performing Test HIDDEN_VISIBILITY_SUPPORTED
+-- Performing Test HIDDEN_VISIBILITY_SUPPORTED - Success
+-- Performing Test Wall_SUPPORTED
+-- Performing Test Wall_SUPPORTED - Success
+-- Performing Test W_SUPPORTED
+-- Performing Test W_SUPPORTED - Success
+-- Performing Test Wstrictprototypes_SUPPORTED
+-- Performing Test Wstrictprototypes_SUPPORTED - Success
+-- Performing Test Wextra_SUPPORTED
+-- Performing Test Wextra_SUPPORTED - Success
+-- Performing Test Wcastalign_SUPPORTED
+-- Performing Test Wcastalign_SUPPORTED - Success
+-- Performing Test Wnestedexterns_SUPPORTED
+-- Performing Test Wnestedexterns_SUPPORTED - Success
+-- Performing Test Wshadow_SUPPORTED
+-- Performing Test Wshadow_SUPPORTED - Success
+-- The following features have been enabled:
+
+ * OPUS_ENABLE_FLOAT_API, compile with the floating point API (for machines with float library).
+ * OPUS_HARDENING, run-time checks that are cheap and safe for use in production.
+ * OPUS_VAR_ARRAYS, use variable length arrays for stack arrays.
+ * OPUS_STACK_PROTECTOR, use stack protection.
+ * OPUS_FORTIFY_SOURCE, add protection against buffer overflows.
+ * OPUS_X86_MAY_HAVE_SSE, does runtime check for SSE1 support.
+ * OPUS_X86_MAY_HAVE_SSE2, does runtime check for SSE2 support.
+ * OPUS_X86_MAY_HAVE_SSE4_1, does runtime check for SSE4.1 support.
+ * OPUS_X86_MAY_HAVE_AVX2, does runtime check for AVX FMA AVX2 support.
+ * OPUS_X86_PRESUME_SSE, assume target CPU has SSE1 support (override runtime check).
+ * OPUS_X86_PRESUME_SSE2, assume target CPU has SSE2 support (override runtime check).
+
+-- The following OPTIONAL packages have been found:
+
+ * Git
+
+-- The following features have been disabled:
+
+ * OPUS_BUILD_SHARED_LIBRARY, build shared library.
+ * OPUS_BUILD_TESTING, build tests.
+ * OPUS_CUSTOM_MODES, enable non-Opus modes, e.g. 44.1 kHz & 2^n frames.
+ * OPUS_BUILD_PROGRAMS, build programs.
+ * OPUS_DISABLE_INTRINSICS, disable all intrinsics optimizations.
+ * OPUS_FIXED_POINT, compile as fixed-point (for machines without a fast enough FPU).
+ * OPUS_FLOAT_APPROX, enable floating point approximations (Ensure your platform supports IEEE 754 before enabling).
+ * OPUS_ASSERTIONS, additional software error checking.
+ * OPUS_FUZZING, causes the encoder to make random decisions (do not use in production).
+ * OPUS_CHECK_ASM, enable bit-exactness checks between optimized and c implementations.
+ * OPUS_DNN_FLOAT_DEBUG, Run DNN computations as float for debugging purposes.
+ * OPUS_INSTALL_PKG_CONFIG_MODULE, install pkg-config module.
+ * OPUS_INSTALL_CMAKE_CONFIG_MODULE, install CMake package config module.
+ * OPUS_DRED, enable DRED.
+ * OPUS_OSCE, enable OSCE.
+ * OPUS_FIXED_POINT_DEBUG, debug fixed-point implementation.
+ * OPUS_USE_ALLOCA, use alloca for stack arrays (on non-C99 compilers).
+ * OPUS_NONTHREADSAFE_PSEUDOSTACK, use a non threadsafe pseudostack when neither variable length arrays or alloca is supported.
+ * OPUS_FAST_MATH, enable fast math (unsupported and discouraged use, as code is not well tested with this build option).
+ * OPUS_X86_PRESUME_SSE4_1, assume target CPU has SSE4.1 support (override runtime check).
+ * OPUS_X86_PRESUME_AVX2, assume target CPU has AVX FMA AVX2 support (override runtime check).
+
+-- Configuring done (5.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/_temp/build-linux
+[1/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-ft-math.c.o
+[2/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-canvas.c.o
+[3/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-ft-raster.c.o
+[4/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-ft-stroker.c.o
+[5/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-matrix.c.o
+[6/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-font.c.o
+[7/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-paint.c.o
+[8/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-rasterize.c.o
+[9/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-blend.c.o
+[10/172] Building C object opus/CMakeFiles/opus.dir/src/opus.c.o
+[11/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-path.c.o
+[12/172] Building C object opus/CMakeFiles/opus.dir/src/opus_decoder.c.o
+[13/172] Building C object opus/CMakeFiles/opus.dir/src/opus_multistream.c.o
+[14/172] Building C object opus/CMakeFiles/opus.dir/src/extensions.c.o
+[15/172] Building C object opus/CMakeFiles/opus.dir/src/opus_multistream_decoder.c.o
+[16/172] Building C object opus/CMakeFiles/opus.dir/src/repacketizer.c.o
+[17/172] Building C object opus/CMakeFiles/opus.dir/src/opus_multistream_encoder.c.o
+[18/172] Building C object opus/CMakeFiles/opus.dir/src/opus_projection_encoder.c.o
+[19/172] Building C object opus/CMakeFiles/opus.dir/src/opus_projection_decoder.c.o
+[20/172] Building C object opus/CMakeFiles/opus.dir/src/opus_encoder.c.o
+[21/172] Building C object opus/CMakeFiles/opus.dir/src/mapping_matrix.c.o
+[22/172] Building C object opus/CMakeFiles/opus.dir/src/mlp_data.c.o
+[23/172] Building C object opus/CMakeFiles/opus.dir/src/mlp.c.o
+[24/172] Building C object opus/CMakeFiles/opus.dir/silk/CNG.c.o
+[25/172] Building C object opus/CMakeFiles/opus.dir/silk/init_decoder.c.o
+[26/172] Building C object opus/CMakeFiles/opus.dir/silk/code_signs.c.o
+[27/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_frame.c.o
+[28/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_parameters.c.o
+[29/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_core.c.o
+[30/172] Building C object opus/CMakeFiles/opus.dir/src/analysis.c.o
+[31/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_indices.c.o
+[32/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_pulses.c.o
+[33/172] Building C object opus/CMakeFiles/opus.dir/silk/decoder_set_fs.c.o
+[34/172] Building C object opus/CMakeFiles/opus.dir/silk/encode_indices.c.o
+[35/172] Building C object opus/CMakeFiles/opus.dir/silk/dec_API.c.o
+[36/172] Building C object opus/CMakeFiles/opus.dir/silk/encode_pulses.c.o
+[37/172] Building C object opus/CMakeFiles/opus.dir/silk/gain_quant.c.o
+[38/172] Building C object opus/CMakeFiles/opus.dir/silk/interpolate.c.o
+[39/172] Building C object opus/CMakeFiles/opus.dir/silk/enc_API.c.o
+[40/172] Building C object opus/CMakeFiles/opus.dir/silk/LP_variable_cutoff.c.o
+[41/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_decode.c.o
+[42/172] Building C object opus/CMakeFiles/opus.dir/silk/NSQ.c.o
+[43/172] Building C object opus/CMakeFiles/opus.dir/silk/PLC.c.o
+[44/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_gain.c.o
+[45/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_LTP.c.o
+[46/172] Building C object opus/CMakeFiles/opus.dir/silk/shell_coder.c.o
+[47/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_NLSF_CB_NB_MB.c.o
+[48/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_NLSF_CB_WB.c.o
+[49/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_other.c.o
+[50/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_pitch_lag.c.o
+[51/172] Building C object opus/CMakeFiles/opus.dir/silk/tables_pulses_per_block.c.o
+[52/172] Building C object opus/CMakeFiles/opus.dir/silk/control_audio_bandwidth.c.o
+[53/172] Building C object opus/CMakeFiles/opus.dir/silk/NSQ_del_dec.c.o
+[54/172] Building C object opus/CMakeFiles/opus.dir/silk/quant_LTP_gains.c.o
+[55/172] Building C object opus/CMakeFiles/opus.dir/silk/VQ_WMat_EC.c.o
+[56/172] Building C object opus/CMakeFiles/opus.dir/silk/VAD.c.o
+[57/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_VQ.c.o
+[58/172] Building C object opus/CMakeFiles/opus.dir/silk/HP_variable_cutoff.c.o
+[59/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_encode.c.o
+[60/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_unpack.c.o
+[61/172] Building C object opus/CMakeFiles/opus.dir/silk/process_NLSFs.c.o
+[62/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_del_dec_quant.c.o
+[63/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_MS_to_LR.c.o
+[64/172] Building C object opus/CMakeFiles/opus.dir/silk/check_control_input.c.o
+[65/172] Building C object opus/CMakeFiles/opus.dir/silk/control_SNR.c.o
+[66/172] Building C object opus/CMakeFiles/opus.dir/silk/init_encoder.c.o
+[67/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_LR_to_MS.c.o
+[68/172] Building C object opus/CMakeFiles/opus.dir/silk/ana_filt_bank_1.c.o
+[69/172] Building C object opus/CMakeFiles/opus.dir/silk/control_codec.c.o
+[70/172] Building C object opus/CMakeFiles/opus.dir/silk/biquad_alt.c.o
+[71/172] Building C object opus/CMakeFiles/opus.dir/silk/bwexpander_32.c.o
+[72/172] Building C object opus/CMakeFiles/opus.dir/silk/debug.c.o
+[73/172] Building C object opus/CMakeFiles/opus.dir/silk/bwexpander.c.o
+[74/172] Building C object opus/CMakeFiles/opus.dir/silk/A2NLSF.c.o
+[75/172] Building C object opus/CMakeFiles/opus.dir/silk/lin2log.c.o
+[76/172] Building C object opus/CMakeFiles/opus.dir/silk/decode_pitch.c.o
+[77/172] Building C object opus/CMakeFiles/opus.dir/silk/inner_prod_aligned.c.o
+[78/172] Building C object opus/CMakeFiles/opus.dir/silk/log2lin.c.o
+[79/172] Building C object opus/CMakeFiles/opus.dir/silk/LPC_analysis_filter.c.o
+[80/172] Building C object opus/CMakeFiles/opus.dir/silk/table_LSF_cos.c.o
+[81/172] Building C object opus/CMakeFiles/opus.dir/silk/LPC_inv_pred_gain.c.o
+[82/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_VQ_weights_laroia.c.o
+[83/172] Building C object opus/CMakeFiles/opus.dir/silk/pitch_est_tables.c.o
+[84/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF_stabilize.c.o
+[85/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_down2_3.c.o
+[86/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler.c.o
+[87/172] Building C object opus/CMakeFiles/opus.dir/silk/NLSF2A.c.o
+[88/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_down2.c.o
+[89/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_private_AR2.c.o
+[90/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_private_IIR_FIR.c.o
+[91/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_rom.c.o
+[92/172] Building C object opus/CMakeFiles/opus.dir/silk/sigm_Q15.c.o
+[93/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_private_up2_HQ.c.o
+[94/172] Building C object opus/CMakeFiles/opus.dir/silk/resampler_private_down_FIR.c.o
+[95/172] Building C object opus/CMakeFiles/opus.dir/silk/sort.c.o
+[96/172] Building C object opus/CMakeFiles/opus.dir/silk/sum_sqr_shift.c.o
+[97/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_encode_pred.c.o
+[98/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_decode_pred.c.o
+[99/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_quant_pred.c.o
+[100/172] Building C object opus/CMakeFiles/opus.dir/silk/stereo_find_predictor.c.o
+[101/172] Building C object opus/CMakeFiles/opus.dir/celt/celt.c.o
+[102/172] Building C object opus/CMakeFiles/opus.dir/silk/LPC_fit.c.o
+[103/172] Building C object opus/CMakeFiles/opus.dir/celt/bands.c.o
+[104/172] Building C object opus/CMakeFiles/opus.dir/celt/celt_decoder.c.o
+[105/172] Building C object opus/CMakeFiles/opus.dir/celt/entcode.c.o
+[106/172] Building C object opus/CMakeFiles/opus.dir/celt/cwrs.c.o
+[107/172] Building C object opus/CMakeFiles/opus.dir/celt/entdec.c.o
+[108/172] Building C object opus/CMakeFiles/opus.dir/celt/entenc.c.o
+[109/172] Building C object opus/CMakeFiles/opus.dir/celt/laplace.c.o
+[110/172] Building C object opus/CMakeFiles/opus.dir/celt/mathops.c.o
+[111/172] Building C object opus/CMakeFiles/opus.dir/celt/kiss_fft.c.o
+[112/172] Building C object opus/CMakeFiles/opus.dir/celt/modes.c.o
+[113/172] Building C object opus/CMakeFiles/opus.dir/celt/mdct.c.o
+[114/172] Building C object CMakeFiles/plutovg.dir/home/runner/work/_temp/deps/plutovg/source/plutovg-surface.c.o
+[115/172] Building C object opus/CMakeFiles/opus.dir/celt/pitch.c.o
+[116/172] Building C object opus/CMakeFiles/opus.dir/celt/celt_lpc.c.o
+[117/172] Building C object opus/CMakeFiles/opus.dir/celt/quant_bands.c.o
+[118/172] Building C object opus/CMakeFiles/opus.dir/celt/rate.c.o
+[119/172] Building C object opus/CMakeFiles/opus.dir/celt/vq.c.o
+[120/172] Building C object opus/CMakeFiles/opus.dir/silk/float/apply_sine_window_FLP.c.o
+[121/172] Building C object opus/CMakeFiles/opus.dir/silk/float/find_LPC_FLP.c.o
+[122/172] Building C object opus/CMakeFiles/opus.dir/silk/float/corrMatrix_FLP.c.o
+[123/172] Building C object opus/CMakeFiles/opus.dir/celt/celt_encoder.c.o
+[124/172] Building C object opus/CMakeFiles/opus.dir/silk/float/find_LTP_FLP.c.o
+[125/172] Building C object opus/CMakeFiles/opus.dir/silk/float/find_pitch_lags_FLP.c.o
+[126/172] Building C object opus/CMakeFiles/opus.dir/silk/float/find_pred_coefs_FLP.c.o
+[127/172] Building C object opus/CMakeFiles/opus.dir/silk/float/encode_frame_FLP.c.o
+[128/172] Building C object opus/CMakeFiles/opus.dir/silk/float/LTP_analysis_filter_FLP.c.o
+[129/172] Building C object opus/CMakeFiles/opus.dir/silk/float/LTP_scale_ctrl_FLP.c.o
+[130/172] Building C object opus/CMakeFiles/opus.dir/silk/float/process_gains_FLP.c.o
+[131/172] Building C object opus/CMakeFiles/opus.dir/silk/float/regularize_correlations_FLP.c.o
+[132/172] Building C object opus/CMakeFiles/opus.dir/silk/float/LPC_analysis_filter_FLP.c.o
+[133/172] Building C object opus/CMakeFiles/opus.dir/silk/float/noise_shape_analysis_FLP.c.o
+[134/172] Building C object opus/CMakeFiles/opus.dir/silk/float/warped_autocorrelation_FLP.c.o
+[135/172] Building C object opus/CMakeFiles/opus.dir/silk/float/residual_energy_FLP.c.o
+[136/172] Building C object opus/CMakeFiles/opus.dir/silk/float/autocorrelation_FLP.c.o
+[137/172] Building C object opus/CMakeFiles/opus.dir/silk/float/bwexpander_FLP.c.o
+[138/172] Building C object opus/CMakeFiles/opus.dir/silk/float/wrappers_FLP.c.o
+[139/172] Building C object opus/CMakeFiles/opus.dir/silk/float/energy_FLP.c.o
+[140/172] Building C object opus/CMakeFiles/opus.dir/silk/float/inner_product_FLP.c.o
+[141/172] Building C object opus/CMakeFiles/opus.dir/silk/float/k2a_FLP.c.o
+[142/172] Building C object opus/CMakeFiles/opus.dir/silk/float/LPC_inv_pred_gain_FLP.c.o
+[143/172] Building C object opus/CMakeFiles/opus.dir/silk/float/scale_copy_vector_FLP.c.o
+[144/172] Building C object opus/CMakeFiles/opus.dir/silk/float/burg_modified_FLP.c.o
+[145/172] Building C object opus/CMakeFiles/opus.dir/silk/float/scale_vector_FLP.c.o
+[146/172] Building C object opus/CMakeFiles/opus.dir/silk/float/schur_FLP.c.o
+[147/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/x86cpu.c.o
+[148/172] Building C object opus/CMakeFiles/opus.dir/silk/float/sort_FLP.c.o
+[149/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/x86_celt_map.c.o
+[150/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/x86_silk_map.c.o
+[151/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/pitch_sse2.c.o
+[152/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/pitch_sse.c.o
+[153/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/celt_lpc_sse4_1.c.o
+[154/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/vq_sse2.c.o
+[155/172] Building C object opus/CMakeFiles/opus.dir/silk/float/pitch_analysis_core_FLP.c.o
+[156/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/pitch_sse4_1.c.o
+[157/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/VQ_WMat_EC_sse4_1.c.o
+[158/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/VAD_sse4_1.c.o
+[159/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/NSQ_sse4_1.c.o
+[160/172] Building C object opus/CMakeFiles/opus.dir/celt/x86/pitch_avx.c.o
+[161/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/NSQ_del_dec_sse4_1.c.o
+[162/172] Building C object opus/CMakeFiles/opus.dir/silk/float/x86/inner_product_FLP_avx2.c.o
+[163/172] Building C object opus/CMakeFiles/opus.dir/silk/x86/NSQ_del_dec_avx2.c.o
+[164/172] Building CXX object CMakeFiles/shell_core.dir/src/core/audio.cpp.o
+[165/172] Building CXX object CMakeFiles/shell_core.dir/src/core/runtime.cpp.o
+/home/runner/work/squashvr/squashvr/native/shell/src/core/runtime.cpp: In member function ‘void shell::Worker::run()’:
+/home/runner/work/squashvr/squashvr/native/shell/src/core/runtime.cpp:501:75: warning: ignoring return value of ‘bool v8::MaybeLocal<F>::ToLocal(v8::Local<S>*) const [with S = v8::Value; T = v8::Value]’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  501 |       { v8::TryCatch tc(iso); (void)onTick->Call(ctx, sh, 1, argv).ToLocal(&r); }
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+/home/runner/work/squashvr/squashvr/native/shell/src/core/runtime.cpp: In lambda function:
+/home/runner/work/squashvr/squashvr/native/shell/src/core/runtime.cpp:474:47: warning: ignoring return value of ‘bool v8::MaybeLocal<F>::ToLocal(v8::Local<S>*) const [with S = v8::Value; T = v8::Value]’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  474 |         (void)f->Call(c2, sh, 2, argv).ToLocal(&r);
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+[166/172] Building CXX object CMakeFiles/shell_core.dir/src/core/canvas.cpp.o
+/home/runner/work/squashvr/squashvr/native/shell/src/core/canvas.cpp: In function ‘void shell::c2dResize(const Args&)’:
+/home/runner/work/squashvr/squashvr/native/shell/src/core/canvas.cpp:105:80: warning: unused variable ‘cv’ [-Wunused-variable]
+  105 |   Canvas2D* C = rt->canvas->get(inum(a, 0)); if (!C) return; plutovg_canvas_t* cv = C->canvas
+      |                                                                                ^~
+/home/runner/work/squashvr/squashvr/native/shell/src/core/canvas.cpp:115:40: note: in expansion of macro ‘CV’
+  115 | static void c2dResize(const Args& a) { CV; C->resize(inum(a, 1), inum(a, 2)); }
+      |                                        ^~
+[167/172] Building CXX object CMakeFiles/shell_core.dir/src/core/gl_bind.cpp.o
+[168/172] Building CXX object CMakeFiles/shell_addon.dir/linux/harness.cpp.o
+[169/172] Linking C static library libplutovg.a
+[170/172] Linking C static library opus/libopus.a
+[171/172] Linking CXX static library libshell_core.a
+[172/172] Linking CXX shared library shell.node
+-rwxr-xr-x 1 runner runner 1177096 Dec  6 05:05 /home/runner/work/_temp/build-linux/shell.node
+{
+ "status": "Headset ready. Put it on and press Enter VR.",
+ "frames": 90,
+ "layer": {
+  "w": 1920,
+  "h": 960
+ },
+ "xr": [
+  "request",
+  "layer 1.000000 aa",
+  "space local-floor",
+  "space bounded-floor",
+  "rate 180"
+ ],
+ "rate": 180,
+ "foveation": 0.4000000059604645,
+ "audioNodes": 15,
+ "heapMB": 18.8,
+ "frameMs": {
+  "median": 4.87,
+  "worst": 465.84
+ }
+}
+smoke test passed
