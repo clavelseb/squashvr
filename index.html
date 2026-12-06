@@ -6599,7 +6599,7 @@ function tinSignCanvas(wallW, tinH) {
 
 
 
-const VERSION = '1.59';
+const VERSION = '1.60';
 // ---------------------------------------------------------------- settings
 // Racquet distance: the hand sits HZ0 further up the racquet than its nominal hand point (7.5 cm from the butt),
 // which brings the whole racquet 20 cm nearer (v1.7 felt like holding it on a 20 cm extension). Adjustable
@@ -11093,13 +11093,14 @@ function menuSettings() {
   if (sp === 'display') {
   const nowHz = RR.measured ? Math.round(RR.measured) : (xr.session && xr.session.frameRate ? Math.round(xr.session.frameRate) : 0);
   const rate = nowHz ? ` · now ${nowHz}${RR.forced ? ' (developer mode)' : ''}` : '';
-  // Max, 72, 90, 120, then 207 and 240 on a Quest 3 (or an unknown headset) whether or not the browser lists them:
-  // asking tells you what the browser does with them (info line below). Other headsets: their highest rate.
+  // Max, 72, 90, 120, then 150, 180, 207 and 240 on a Quest 3 (or an unknown headset) whether or not the browser lists
+  // them (v1.60: 150 and 180 added, to compare with 207): asking tells you what the browser does with them (info line
+  // below). Other headsets: their highest rate.
   const rateBtns = (() => {
     const L = RR.list.length ? RR.list.map(rrRound) : [72, 90, 120];
     const pick = []; for (const want of [L[0], 90, 120]) if (L.includes(want) && !pick.includes(want)) pick.push(want);
     const top = L[L.length - 1];
-    if (IS_QUEST3 || (!KNOWN_120 && !/Quest/.test(UA)) || top > 125 || RR.forced) { for (const r of [207, 240]) if (!pick.includes(r)) pick.push(r); }
+    if (IS_QUEST3 || (!KNOWN_120 && !/Quest/.test(UA)) || top > 125 || RR.forced) { for (const r of [150, 180, 207, 240]) if (!pick.includes(r)) pick.push(r); }
     else if (!pick.includes(top)) pick.push(top);
     return pick.sort((a, b) => a - b);
   })();
