@@ -6599,7 +6599,7 @@ function tinSignCanvas(wallW, tinH) {
 
 
 
-const VERSION = '1.60';
+const VERSION = '1.63';
 // ---------------------------------------------------------------- settings
 // Racquet distance: the hand sits HZ0 further up the racquet than its nominal hand point (7.5 cm from the butt),
 // which brings the whole racquet 20 cm nearer (v1.7 felt like holding it on a 20 cm extension). Adjustable
@@ -10033,7 +10033,7 @@ function toggleMenu() {
 }
 // the menu, 85 cm in front of where the player looks
 function anchorMenu() {
-  const yaw = Math.atan2(-head.fwd[0], -head.fwd[2]), d = 0.85;
+  const yaw = Math.atan2(-head.fwd[0], -head.fwd[2]), d = 0.95;      // 95 cm in front of the eyes (85 cm up to v1.60)
   G.menuTop = Math.max(1.55, head.p[1] + 0.33);
   G.menuC = [head.p[0] - Math.sin(yaw) * d, 0, head.p[2] - Math.cos(yaw) * d]; G.menuYaw = yaw;
   G.menuFollow = false;
@@ -10197,7 +10197,8 @@ function rrFrame(dt) {
 function applyFoveation() {
   const L = xr.layer; if (!L || !('fixedFoveation' in L)) return;
   const base = S.quality === 'sharp' ? 0.6 : 0.4, hz = RR.measured || RR.asked || 90;
-  try { L.fixedFoveation = Math.min(1, base + (hz > 125 ? 0.25 : 0)); } catch (e) { /* ignore */ }
+  // stronger at 200 and 207 Hz only, where the Quest 3's GPU runs out (v1.63; above 125 Hz before: 144 and 180 hold without it)
+  try { L.fixedFoveation = Math.min(1, base + (hz > 190 ? 0.25 : 0)); } catch (e) { /* ignore */ }
 }
 function makeLayer(session) {
   const scale = S.quality === 'sharp' ? 1.3 : 1.0;
@@ -11093,14 +11094,14 @@ function menuSettings() {
   if (sp === 'display') {
   const nowHz = RR.measured ? Math.round(RR.measured) : (xr.session && xr.session.frameRate ? Math.round(xr.session.frameRate) : 0);
   const rate = nowHz ? ` · now ${nowHz}${RR.forced ? ' (developer mode)' : ''}` : '';
-  // Max, 72, 90, 120, then 150, 180, 207 and 240 on a Quest 3 (or an unknown headset) whether or not the browser lists
-  // them (v1.60: 150 and 180 added, to compare with 207): asking tells you what the browser does with them (info line
-  // below). Other headsets: their highest rate.
+  // Max, 72, 90, 120, then 144, 180, 207 and 240 on a Quest 3 (or an unknown headset) whether or not the browser lists
+  // them (v1.60: 150 and 180 added, to compare with 207; v1.62: 144 instead of 150, which a Quest 3 does not offer):
+  // asking tells you what the browser does with them (info line below). Other headsets: their highest rate.
   const rateBtns = (() => {
     const L = RR.list.length ? RR.list.map(rrRound) : [72, 90, 120];
     const pick = []; for (const want of [L[0], 90, 120]) if (L.includes(want) && !pick.includes(want)) pick.push(want);
     const top = L[L.length - 1];
-    if (IS_QUEST3 || (!KNOWN_120 && !/Quest/.test(UA)) || top > 125 || RR.forced) { for (const r of [150, 180, 207, 240]) if (!pick.includes(r)) pick.push(r); }
+    if (IS_QUEST3 || (!KNOWN_120 && !/Quest/.test(UA)) || top > 125 || RR.forced) { for (const r of [144, 180, 207, 240]) if (!pick.includes(r)) pick.push(r); }
     else if (!pick.includes(top)) pick.push(top);
     return pick.sort((a, b) => a - b);
   })();
