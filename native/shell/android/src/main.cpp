@@ -493,7 +493,8 @@ class Headset : public XrHost {
     std::vector<XrPath> paths(n);
     xrMetricPaths(inst, n, &n, paths.data());
     static const struct { const char* end; const char* label; } keep[] = {
-      { "/app/gpu_frametime", "app GPU" }, { "/app/cpu_frametime", "app CPU" }, { "/device/gpu_utilization", "GPU busy" },
+      { "/app/gpu_frametime", "app GPU" }, { "/app/cpu_frametime", "app CPU" }, { "/compositor/gpu_frametime", "compositor GPU" },
+      { "/device/gpu_utilization", "GPU busy" },
       { "/device/cpu_utilization_average", "CPU busy (average core)" }, { "/device/cpu_utilization_worst", "CPU busy (busiest core)" },
       { "/compositor/dropped_frame_count", "compositor dropped" } };
     std::string all;
@@ -594,7 +595,9 @@ class Headset : public XrHost {
     fovDirty = false;
     if (!sc || !xrCreateFov || !xrUpdateSc) return;
     XrFoveationLevelProfileCreateInfoFB lp{ XR_TYPE_FOVEATION_LEVEL_PROFILE_CREATE_INFO_FB };
-    lp.level = fovLevel <= 0.01f ? XR_FOVEATION_LEVEL_NONE_FB : fovLevel < 0.34f ? XR_FOVEATION_LEVEL_LOW_FB : fovLevel < 0.67f ? XR_FOVEATION_LEVEL_MEDIUM_FB : XR_FOVEATION_LEVEL_HIGH_FB;
+    // the game asks 0.4 (0.6 for a sharp image), and 0.25 more above 125 Hz: medium, then high, so that the extra it
+    // asks for at the high rates is given (up to the first headset test both were medium)
+    lp.level = fovLevel <= 0.01f ? XR_FOVEATION_LEVEL_NONE_FB : fovLevel < 0.2f ? XR_FOVEATION_LEVEL_LOW_FB : fovLevel < 0.62f ? XR_FOVEATION_LEVEL_MEDIUM_FB : XR_FOVEATION_LEVEL_HIGH_FB;
     lp.verticalOffset = 0;
     lp.dynamic = XR_FOVEATION_DYNAMIC_DISABLED_FB;
     XrFoveationProfileCreateInfoFB pc{ XR_TYPE_FOVEATION_PROFILE_CREATE_INFO_FB };
